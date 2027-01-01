@@ -1,0 +1,57 @@
+[qwen]
+repo = "Qwen/Qwen3.5-4B"
+revision = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+gguf = "Qwen3.5-4B-Q8_0.gguf"
+template = {enable_thinking = true}
+rank = 16
+targets = "all-linear"
+mask = 2
+
+[qwen27]
+repo = "Qwen/Qwen3.8-27B"
+revision = "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0"
+gguf = "Qwen3.8-27B-UD-IQ4_XS.gguf"
+gguf_repo = "unsloth/Qwen3.8-27B-GGUF"
+gguf_revision = "4ca720788d1e01f1bff70c033e0d0028fd02e502"
+template = {enable_thinking = true}
+
+[gemma]
+repo = "google/gemma-4-26B-A4B-it"
+revision = "4d7ae4984b7db7de8f8457170b3f1a419ee76d52"
+gguf = "gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf"
+gguf_repo = "unsloth/gemma-4-26B-A4B-it-GGUF"
+gguf_revision = "c099eb48e663fd284577b04978a94ffccb261841"
+template = {enable_thinking = true}
+rank = 32
+targets = ["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"]
+mask = 10
+
+[gpt]
+repo = "openai/gpt-oss-120b"
+revision = "b5c939de8f754692c1647ca79fbf85e8c1e70f8a"
+gguf = "gpt-oss-120b-MXFP4.gguf"
+gguf_repo = "ggml-org/gpt-oss-120b-GGUF"
+gguf_revision = "238abdd290bb874b90a5da1b4549881b7d05c091"
+rank = 16
+targets = ["q_proj","k_proj","v_proj","o_proj"]
+mask = 2
+
+[glm]
+environment = {SGLANG_DSA_PREFILL_DENSE_ATTN_KV_LEN_THRESHOLD = "0"}
+repo = "zai-org/GLM-5.3-Flash"
+revision = "eb9eb208eb0d988989d07a6a12d0fdeb5f52574a"
+server = ["--mem-fraction-static","0.94","--tool-call-parser","glm47","--reasoning-parser","glm45","--dsa-prefill-backend","tilelang","--dsa-decode-backend","tilelang","--kv-cache-dtype","bfloat16"]
+
+[minimax]
+repo = "nvidia/MiniMax-M3-NVFP4"
+revision = "901464083161bf8612a29ff7ad29914cd4ab4a85"
+template = {thinking_mode = "enabled"}
+server = ["--attention-backend","flashinfer","--mem-fraction-static","0.75","--tool-call-parser","minimax-m3","--reasoning-parser","minimax-m3","--quantization","modelopt_mixed","--fp4-gemm-backend","marlin","--moe-runner-backend","marlin","--kv-cache-dtype","bfloat16","--disable-prefill-cuda-graph","--chunked-prefill-size","4096"]
+
+[deepseek]
+# Keep the Engram tables in host memory and use the PyTorch mHC path on Hopper.
+environment = {SGLANG_ENABLE_DSV41_ENGRAM_HOST_TABLE = "1", SGLANG_OPT_USE_TILELANG_MHC_PRE = "0", SGLANG_OPT_DEEPGEMM_HC_PRENORM = "0"}
+repo = "deepseek-ai/DeepSeek-V4.1-Flash"
+revision = "314113f8a7dadb388215396ba5fbee2c610a04d6"
+template = {thinking = true}
+server = ["--mem-fraction-static","0.92","--tool-call-parser","deepseekv41","--reasoning-parser","deepseek-v41","--disable-prefill-cuda-graph","--cuda-graph-max-bs-decode","32","--moe-runner-backend","marlin","--max-running-requests","32"]

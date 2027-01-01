@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accord"
+version = "1.0.0"
+description = "Formal temporal monitoring and shielding for tool-using LLM agents"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+dependencies = ["httpx>=0.28,<1", "immutables>=0.21,<1"]
+
+[project.optional-dependencies]
+analysis = ["scipy>=1.14,<2"]
+train = [
+    "huggingface-hub>=1,<2", "accelerate>=1.12,<2", "bitsandbytes>=0.49,<0.51", "numpy>=2,<3",
+    "peft>=0.18,<0.21", "torch==2.13.0", "transformers==5.17.0", "trl==1.10.0",
+    "safetensors>=0.5", "kernels>=0.16,<0.17",
+]
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q -m 'not slow'"
+markers = ["slow: full corpus replay, requires substantial CPU time"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["vendor"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]

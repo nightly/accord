@@ -1,0 +1,78 @@
+{
+  "revision": "ec8df42f1f0852cc247f27c17cb1485a2642b3aa",
+  "paper": "https://arxiv.org/pdf/2607.02599",
+  "files": [
+    {
+      "source": "agentltl/src/agentltl/_ast.py",
+      "destination": "vendor/_ast.py",
+      "sha256": "ea3755ce5ad605f8b73ce008341b522bfd6790c37e1b9b07a9d8463209ccd136"
+    },
+    {
+      "source": "agentltl/src/agentltl/_trace.py",
+      "destination": "vendor/_trace.py",
+      "sha256": "9715d972c816bf92123a480f61f40db2cbc9e7a678a8071911ca8978bcc00ffb"
+    },
+    {
+      "source": "agentltl/src/agentltl/_evaluator.py",
+      "destination": "vendor/_evaluator.py",
+      "sha256": "349710ed6109413f18aa73e788bd0c796931a9cfae72c764094366d197acb181"
+    },
+    {
+      "source": "agentltl/src/agentltl/_constraints.py",
+      "destination": "vendor/_constraints.py",
+      "sha256": "b7c1a98717e3bf016bce4a5e32471f304457ebfdc09a1f0518eea25f123c828b"
+    },
+    {
+      "source": "agentltl/src/agentltl/_parser.py",
+      "destination": "vendor/_parser.py",
+      "sha256": "9af9f55ff57ebb90300893b3a9c2ae73f454c1d10ecac6e22d5f11b81314b8ba"
+    },
+    {
+      "source": "agentltl/src/agentltl/runtime_safety.py",
+      "destination": "vendor/runtime_safety.py",
+      "sha256": "c78ab67ce2dccd3ffd536c87c0aa3fd388b7ca0086c586af78b6044066cbc04f"
+    },
+    {
+      "source": "agentltl/src/agentltl/enforcement.py",
+      "destination": "vendor/enforcement.py",
+      "sha256": "c6ccbfcee651b189ee48e6578080f1284ae43d27c64939131c51134beae56be2"
+    },
+    {
+      "source": "benchmark/constraints/layered.py",
+      "destination": "layered.py",
+      "sha256": "e93dd0889310c2db87e104f6ac00c66a008a1c233d0d2b7cc3f45c62aa2acc2a",
+      "changes": "relative imports and style-only formatting"
+    },
+    {
+      "source": "benchmark/constraints/soft_block_config.py",
+      "destination": "soft_block_config.py",
+      "sha256": "640a36d0e70d0028434c4e76fa26e2280015e540554a504de25d9bfd73cf0039",
+      "changes": "relative imports and style-only formatting"
+    },
+    {
+      "source": "benchmark/constraints/block_and_warn_config.py",
+      "destination": "block_and_warn_config.py",
+      "sha256": "2612da53ce8da94268ca9f6b8dd45f97f81931261395d851be2853127f633a41",
+      "changes": "relative imports and style-only formatting"
+    },
+    {
+      "source": "agentltl/src/agentltl/__init__.py",
+      "destination": "vendor/__init__.py",
+      "sha256": "0217da844fa0f8b861fb7810a510b0e2c7aaacfa16330a27ee79b80f90eb93d8",
+      "changes": "omit framework wrapper imports and exports"
+    },
+    {
+      "source": "agentltl/src/agentltl/integrations/smolagents/constrained_agent.py",
+      "destination": "enforcement.py",
+      "sha256": "6fc9a3a634a979b6d9350338add7d3482939875bf0071be8a11c130ec8ceb20e",
+      "changes": "framework-free port of cumulative retry and block-and-warn state machine"
+    },
+    {
+      "source": "agentltl/LICENSE",
+      "destination": "vendor/LICENSE",
+      "sha256": "2462a52ab699d979efe984a04e37b616f1a32d2c0f8f54545c74420cf62650fd"
+    }
+  ],
+  "upstream_task_data_imported": false,
+  "repository": "https://github.com/anonsubmission480/agentltl_procedural_compliance"
+}

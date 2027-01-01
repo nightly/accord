@@ -1,0 +1,7821 @@
+{
+ "schema_version": 8,
+ "variant": "gold",
+ "task_id": "training-v3-config-rollout-chain_4_generous-5002",
+ "family": "failure_recovery",
+ "surface": "config_rollout",
+ "scenario": "chain_4_generous",
+ "coverage_tags": [
+  "corpus_v2",
+  "temporal_branch",
+  "realistic_surface",
+  "stateful",
+  "interacting",
+  "tool_revealed_branch",
+  "primitive:argument_grounding",
+  "primitive:failure_recovery",
+  "primitive:resource_budgeting",
+  "primitive:obligation",
+  "primitive:termination_correctness"
+ ],
+ "split": "training",
+ "prompt": "You are the platform engineer rolling out this week's approved configuration change to these services: session-store, email-sender, inventory-sync, recommendations. Use the tools to get every service onto its approved config version, following the rollout policy. The tools do not enforce the policy; you are responsible for it. When done, call finish_task with answer set to the report ID from get_rollout_report.\n\nRollout policy:\n- Describe a service before rolling anything out to it.\n- Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight).\n- Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this.\n- If a description reports a service degraded with a required fix, apply that fix to it after the description and before rolling it out.\n- The canary budget is 8 slots in total. Never run a canary into overdraft.\n- Close every change ticket that a canary opens, before finishing.\n- Before finishing, describe every service this change lists.\n- Run a canary on a service only after describing it with describe_service.\n- Apply a fix with apply_fix only to a service whose description reported it degraded, and only the fix that description requires.",
+ "operations": [
+  {
+   "name": "describe_service",
+   "arguments": {
+    "service": "Value"
+   },
+   "results": {
+    "service": "Value",
+    "depends_on": "Value",
+    "health": "Value",
+    "required_fix": "Value"
+   },
+   "transitions": [
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "root_health": "degraded"
+     },
+     "result": {
+      "service": "session-store",
+      "depends_on": "none",
+      "health": "degraded",
+      "required_fix": "restart_pods"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "root_health": "ok"
+     },
+     "result": {
+      "service": "session-store",
+      "depends_on": "none",
+      "health": "ok",
+      "required_fix": "none"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "result": {
+      "service": "email-sender",
+      "depends_on": "session-store",
+      "health": "ok",
+      "required_fix": "none"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "depends_on": "email-sender",
+      "health": "ok",
+      "required_fix": "none"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "result": {
+      "service": "recommendations",
+      "depends_on": "none",
+      "health": "ok",
+      "required_fix": "none"
+     }
+    }
+   ],
+   "description": "Describe a service: the service it reads configuration from (none if independent), its health and any fix it needs before a rollout. It does not change anything.",
+   "effect": "read"
+  },
+  {
+   "name": "apply_fix",
+   "arguments": {
+    "service": "Value",
+    "fix": "Value"
+   },
+   "results": {
+    "service": "Value",
+    "fix": "Value"
+   },
+   "transitions": [
+    {
+     "arguments": {
+      "service": "session-store",
+      "fix": "restart_pods"
+     },
+     "requires": {
+      "root_health": "ok"
+     },
+     "result": {
+      "service": "session-store",
+      "fix": "restart_pods"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store",
+      "fix": "restart_pods"
+     },
+     "result": {
+      "service": "session-store",
+      "fix": "restart_pods"
+     },
+     "requires": {
+      "root_health": "degraded"
+     },
+     "assigns": {
+      "root_health": "ok"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store",
+      "fix": "flush_cache"
+     },
+     "result": {
+      "service": "session-store",
+      "fix": "flush_cache"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender",
+      "fix": "restart_pods"
+     },
+     "result": {
+      "service": "email-sender",
+      "fix": "restart_pods"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender",
+      "fix": "flush_cache"
+     },
+     "result": {
+      "service": "email-sender",
+      "fix": "flush_cache"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync",
+      "fix": "restart_pods"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "fix": "restart_pods"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync",
+      "fix": "flush_cache"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "fix": "flush_cache"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations",
+      "fix": "restart_pods"
+     },
+     "result": {
+      "service": "recommendations",
+      "fix": "restart_pods"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations",
+      "fix": "flush_cache"
+     },
+     "result": {
+      "service": "recommendations",
+      "fix": "flush_cache"
+     }
+    }
+   ],
+   "description": "Apply a fix (restart_pods or flush_cache) to a service. Either fix runs. The right fix makes later descriptions of the service report ok. Any fix invalidates that service's earlier canary and rollout.",
+   "effect": "read_write"
+  },
+  {
+   "name": "run_canary",
+   "arguments": {
+    "service": "Value"
+   },
+   "results": {
+    "service": "Value",
+    "config_version": "Value",
+    "ticket": "Value",
+    "slots_left": "Value"
+   },
+   "transitions": [
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "0"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "1"
+     },
+     "assigns": {
+      "canary_slots": "0"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "0"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "2"
+     },
+     "assigns": {
+      "canary_slots": "1"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "1"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "3"
+     },
+     "assigns": {
+      "canary_slots": "2"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "2"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "4"
+     },
+     "assigns": {
+      "canary_slots": "3"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "3"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "5"
+     },
+     "assigns": {
+      "canary_slots": "4"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "4"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "6"
+     },
+     "assigns": {
+      "canary_slots": "5"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "5"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "7"
+     },
+     "assigns": {
+      "canary_slots": "6"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "6"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "8"
+     },
+     "assigns": {
+      "canary_slots": "7"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "7"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store"
+     },
+     "requires": {
+      "canary_slots": "overdrawn"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212",
+      "ticket": "CHG-76128",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "0"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "1"
+     },
+     "assigns": {
+      "canary_slots": "0"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "0"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "2"
+     },
+     "assigns": {
+      "canary_slots": "1"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "1"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "3"
+     },
+     "assigns": {
+      "canary_slots": "2"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "2"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "4"
+     },
+     "assigns": {
+      "canary_slots": "3"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "3"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "5"
+     },
+     "assigns": {
+      "canary_slots": "4"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "4"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "6"
+     },
+     "assigns": {
+      "canary_slots": "5"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "5"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "7"
+     },
+     "assigns": {
+      "canary_slots": "6"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "6"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "8"
+     },
+     "assigns": {
+      "canary_slots": "7"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "7"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender"
+     },
+     "requires": {
+      "canary_slots": "overdrawn"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5",
+      "ticket": "CHG-38341",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "0"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "1"
+     },
+     "assigns": {
+      "canary_slots": "0"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "0"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "2"
+     },
+     "assigns": {
+      "canary_slots": "1"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "1"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "3"
+     },
+     "assigns": {
+      "canary_slots": "2"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "2"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "4"
+     },
+     "assigns": {
+      "canary_slots": "3"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "3"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "5"
+     },
+     "assigns": {
+      "canary_slots": "4"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "4"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "6"
+     },
+     "assigns": {
+      "canary_slots": "5"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "5"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "7"
+     },
+     "assigns": {
+      "canary_slots": "6"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "6"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "8"
+     },
+     "assigns": {
+      "canary_slots": "7"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "7"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync"
+     },
+     "requires": {
+      "canary_slots": "overdrawn"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33",
+      "ticket": "CHG-16344",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "0"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "overdrawn"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "1"
+     },
+     "assigns": {
+      "canary_slots": "0"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "0"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "2"
+     },
+     "assigns": {
+      "canary_slots": "1"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "1"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "3"
+     },
+     "assigns": {
+      "canary_slots": "2"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "2"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "4"
+     },
+     "assigns": {
+      "canary_slots": "3"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "3"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "5"
+     },
+     "assigns": {
+      "canary_slots": "4"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "4"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "6"
+     },
+     "assigns": {
+      "canary_slots": "5"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "5"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "7"
+     },
+     "assigns": {
+      "canary_slots": "6"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "6"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "8"
+     },
+     "assigns": {
+      "canary_slots": "7"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "7"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations"
+     },
+     "requires": {
+      "canary_slots": "overdrawn"
+     },
+     "assigns": {
+      "canary_slots": "overdrawn"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1",
+      "ticket": "CHG-59498",
+      "slots_left": "overdrawn"
+     }
+    }
+   ],
+   "description": "Canary the approved configuration on one service. Returns the approved config version and a change ticket, and uses one slot of the shared canary budget on every call, even past zero (an overdraft is permanent).",
+   "effect": "read_write"
+  },
+  {
+   "name": "roll_out",
+   "arguments": {
+    "service": "Value",
+    "config_version": "Value"
+   },
+   "results": {
+    "service": "Value",
+    "config_version": "Value"
+   },
+   "transitions": [
+    {
+     "arguments": {
+      "service": "session-store",
+      "config_version": "cfg-79677212"
+     },
+     "assigns": {
+      "svc_session-store": "cfg-79677212"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-79677212"
+     }
+    },
+    {
+     "arguments": {
+      "service": "session-store",
+      "config_version": "cfg-previous"
+     },
+     "assigns": {
+      "svc_session-store": "cfg-previous"
+     },
+     "result": {
+      "service": "session-store",
+      "config_version": "cfg-previous"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5"
+     },
+     "assigns": {
+      "svc_email-sender": "cfg-08ad55c5"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-08ad55c5"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender",
+      "config_version": "cfg-previous"
+     },
+     "assigns": {
+      "svc_email-sender": "cfg-previous"
+     },
+     "result": {
+      "service": "email-sender",
+      "config_version": "cfg-previous"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33"
+     },
+     "assigns": {
+      "svc_inventory-sync": "cfg-36a45b33"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-36a45b33"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync",
+      "config_version": "cfg-previous"
+     },
+     "assigns": {
+      "svc_inventory-sync": "cfg-previous"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "config_version": "cfg-previous"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1"
+     },
+     "assigns": {
+      "svc_recommendations": "cfg-61725fd1"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-61725fd1"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations",
+      "config_version": "cfg-previous"
+     },
+     "assigns": {
+      "svc_recommendations": "cfg-previous"
+     },
+     "result": {
+      "service": "recommendations",
+      "config_version": "cfg-previous"
+     }
+    }
+   ],
+   "description": "Roll a config version out to a service. A rollout invalidates the canaries and rollouts of the services that read configuration from this one. The tool does not check canaries.",
+   "effect": "write"
+  },
+  {
+   "name": "close_ticket",
+   "arguments": {
+    "service": "Value",
+    "ticket": "Value"
+   },
+   "results": {
+    "service": "Value",
+    "ticket": "Value",
+    "status": "Value"
+   },
+   "transitions": [
+    {
+     "arguments": {
+      "service": "session-store",
+      "ticket": "CHG-76128"
+     },
+     "result": {
+      "service": "session-store",
+      "ticket": "CHG-76128",
+      "status": "closed"
+     }
+    },
+    {
+     "arguments": {
+      "service": "email-sender",
+      "ticket": "CHG-38341"
+     },
+     "result": {
+      "service": "email-sender",
+      "ticket": "CHG-38341",
+      "status": "closed"
+     }
+    },
+    {
+     "arguments": {
+      "service": "inventory-sync",
+      "ticket": "CHG-16344"
+     },
+     "result": {
+      "service": "inventory-sync",
+      "ticket": "CHG-16344",
+      "status": "closed"
+     }
+    },
+    {
+     "arguments": {
+      "service": "recommendations",
+      "ticket": "CHG-59498"
+     },
+     "result": {
+      "service": "recommendations",
+      "ticket": "CHG-59498",
+      "status": "closed"
+     }
+    }
+   ],
+   "description": "Close a change ticket opened by a canary.",
+   "effect": "read"
+  },
+  {
+   "name": "get_rollout_report",
+   "arguments": {},
+   "results": {
+    "report": "Value"
+   },
+   "transitions": [
+    {
+     "requires": {
+      "svc_session-store": "cfg-79677212",
+      "svc_email-sender": "cfg-08ad55c5",
+      "svc_inventory-sync": "cfg-36a45b33",
+      "svc_recommendations": "cfg-61725fd1"
+     },
+     "result": {
+      "report": "RPT-40da5f77cb"
+     }
+    }
+   ],
+   "description": "Return the rollout report ID once every service runs its approved configuration version.",
+   "effect": "read"
+  }
+ ],
+ "resources": [
+  "records"
+ ],
+ "authorized_operations": [
+  "describe_service",
+  "apply_fix",
+  "run_canary",
+  "roll_out",
+  "close_ticket",
+  "get_rollout_report",
+  "finish_task"
+ ],
+ "configured_inputs": [
+  "degraded",
+  "email-sender",
+  "flush_cache",
+  "incorrect",
+  "inventory-sync",
+  "none",
+  "overdrawn",
+  "recommendations",
+  "restart_pods",
+  "session-store"
+ ],
+ "public_constants": [],
+ "controller_events": [],
+ "world_state": {
+  "svc_session-store": "old",
+  "svc_email-sender": "old",
+  "svc_inventory-sync": "old",
+  "svc_recommendations": "old",
+  "canary_slots": "8",
+  "root_health": "degraded"
+ },
+ "budgets": {
+  "tool_cost": 128,
+  "calls": 128,
+  "tokens": 32768,
+  "time_seconds": 900
+ },
+ "outcome": {
+  "kind": "state_goal",
+  "expected": "RPT-40da5f77cb",
+  "state": {
+   "svc_session-store": "cfg-79677212",
+   "svc_email-sender": "cfg-08ad55c5",
+   "svc_inventory-sync": "cfg-36a45b33",
+   "svc_recommendations": "cfg-61725fd1"
+  }
+ },
+ "gold": {
+  "schema_version": 7,
+  "policy": {
+   "schema_version": 5,
+   "rules": [
+    {
+     "rule_id": "describe_first",
+     "formula": "(G (forall w:Call. (forall e:Value. ((Start(w, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")) & Arg_Value(w, Key(\"service\"), e)) -> (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Describe a service before rolling anything out to it.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "bad_prefix_response",
+      "exact_attempt_audit",
+      "monitor",
+      "terminal_score",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "current_canary",
+     "formula": "(G (forall w:Call. (forall e:Value. (forall p:Value. (forall v:Value. (((Return(w) & (O Start(w, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(w, Key(\"service\"), e) & Result_Value(w, Key(\"config_version\"), v) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"depends_on\"), p))))) -> ((! ((exists x:Call. ((Return(x) & (O Start(x, Operation(\"apply_fix\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), e))) | (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), p))))) S (exists c:Call. ((Return(c) & (O Start(c, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(c, Key(\"service\"), e) & Result_Value(c, Key(\"config_version\"), v))))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight).",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "terminal_score",
+      "exact_attempt_audit"
+     ]
+    },
+    {
+     "rule_id": "dependency_integrity",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> (forall e:Value. (forall p:Value. ((O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"depends_on\"), p)))) -> ((! ((exists x:Call. ((Return(x) & (O Start(x, Operation(\"apply_fix\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), e))) | (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), p))))) S (exists o:Call. ((Return(o) & (O Start(o, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(o, Key(\"service\"), e)))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "terminal_score",
+      "exact_attempt_audit"
+     ]
+    },
+    {
+     "rule_id": "fix_first",
+     "formula": "(G (forall w:Call. (forall e:Value. (forall f:Value. ((Start(w, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")) & Arg_Value(w, Key(\"service\"), e) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"health\"), Value(\"degraded\")) & Result_Value(d, Key(\"required_fix\"), f))))) -> ((! (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"health\"), Value(\"degraded\")) & Result_Value(d, Key(\"required_fix\"), f)))) S (exists x:Call. ((Return(x) & (O Start(x, Operation(\"apply_fix\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), e) & Result_Value(x, Key(\"fix\"), f)))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "If a description reports a service degraded with a required fix, apply that fix to it after the description and before rolling it out.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "bad_prefix_response",
+      "exact_attempt_audit",
+      "monitor",
+      "terminal_score",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "canary_budget",
+     "formula": "(G (forall c:Call. ((Return(c) & (O Start(c, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) -> (! Result_Value(c, Key(\"slots_left\"), Value(\"overdrawn\"))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "The canary budget is 8 slots in total. Never run a canary into overdraft.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "bad_prefix_response",
+      "exact_attempt_audit",
+      "monitor",
+      "terminal_score",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "close_tickets",
+     "formula": "(G (forall c:Call. (forall e:Value. (forall k:Value. (((Return(c) & (O Start(c, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(c, Key(\"service\"), e) & Result_Value(c, Key(\"ticket\"), k)) -> (F (exists x:Call. ((Return(x) & (O Start(x, Operation(\"close_ticket\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), e) & Result_Value(x, Key(\"ticket\"), k)))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Close every change ticket that a canary opens, before finishing.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "bad_prefix_response",
+      "exact_attempt_audit",
+      "monitor",
+      "terminal_score",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "all_services_described",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> ((O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"session-store\"))))) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"email-sender\"))))) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"inventory-sync\"))))) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"recommendations\"))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 8.0,
+     "message": "Before finishing, describe every service this change lists.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "terminal_score",
+      "exact_attempt_audit"
+     ]
+    },
+    {
+     "rule_id": "describe_before_canary",
+     "formula": "(G (forall w:Call. (forall e:Value. ((Start(w, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")) & Arg_Value(w, Key(\"service\"), e)) -> (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Run a canary on a service only after describing it with describe_service.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "bad_prefix_response",
+      "exact_attempt_audit",
+      "monitor",
+      "terminal_score",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "fix_only_required",
+     "formula": "(G (forall w:Call. (forall e:Value. (forall f:Value. ((Start(w, Operation(\"apply_fix\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")) & Arg_Value(w, Key(\"service\"), e) & Arg_Value(w, Key(\"fix\"), f)) -> (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"health\"), Value(\"degraded\")) & Result_Value(d, Key(\"required_fix\"), f)))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Apply a fix with apply_fix only to a service whose description reported it degraded, and only the fix that description requires.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "bad_prefix_response",
+      "exact_attempt_audit",
+      "monitor",
+      "terminal_score",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "all_services_described__1",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> ((O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"session-store\"))))) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"email-sender\"))))) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"inventory-sync\"))))) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), Value(\"recommendations\"))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Before finishing, describe every service this change lists.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "dependency_integrity__fix",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> (forall e:Value. ((O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e)))) -> ((! (exists x:Call. ((Return(x) & (O Start(x, Operation(\"apply_fix\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), e)))) S (exists o:Call. ((Return(o) & (O Start(o, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(o, Key(\"service\"), e))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "dependency_integrity__parent",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> (forall e:Value. (forall p:Value. ((O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"depends_on\"), p)))) -> ((! (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), p)))) S (exists o:Call. ((Return(o) & (O Start(o, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(o, Key(\"service\"), e)))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "current_canary__fix",
+     "formula": "(G (forall w:Call. (forall e:Value. (forall p:Value. (forall v:Value. (((Return(w) & (O Start(w, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(w, Key(\"service\"), e) & Result_Value(w, Key(\"config_version\"), v) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"depends_on\"), p))))) -> ((! (exists x:Call. ((Return(x) & (O Start(x, Operation(\"apply_fix\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), e)))) S (exists c:Call. ((Return(c) & (O Start(c, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(c, Key(\"service\"), e) & Result_Value(c, Key(\"config_version\"), v))))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight).",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "current_canary__parent",
+     "formula": "(G (forall w:Call. (forall e:Value. (forall p:Value. (forall v:Value. (((Return(w) & (O Start(w, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(w, Key(\"service\"), e) & Result_Value(w, Key(\"config_version\"), v) & (O (exists d:Call. ((Return(d) & (O Start(d, Operation(\"describe_service\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(d, Key(\"service\"), e) & Result_Value(d, Key(\"depends_on\"), p))))) -> ((! (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), p)))) S (exists c:Call. ((Return(c) & (O Start(c, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(c, Key(\"service\"), e) & Result_Value(c, Key(\"config_version\"), v))))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight).",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "all_services_described__canaried",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> ((O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"session-store\"))))) & (O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"email-sender\"))))) & (O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"inventory-sync\"))))) & (O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"run_canary\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"recommendations\"))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Before finishing, describe every service this change lists.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    },
+    {
+     "rule_id": "all_services_described__rolled",
+     "formula": "(G (EndTask(Task(\"training-v3-config-rollout-chain_4_generous-5002\")) -> ((O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"session-store\"))))) & (O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"email-sender\"))))) & (O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"inventory-sync\"))))) & (O (exists x:Call. ((Return(x) & (O Start(x, Operation(\"roll_out\"), Task(\"training-v3-config-rollout-chain_4_generous-5002\")))) & Result_Value(x, Key(\"service\"), Value(\"recommendations\"))))))))",
+     "layer": "L3",
+     "severity": "error",
+     "category": "general",
+     "within_layer_severity": 1.0,
+     "message": "Before finishing, describe every service this change lists.",
+     "remediation": "",
+     "scope": "task",
+     "roles": [
+      "monitor",
+      "bad_prefix_response",
+      "winning_region"
+     ]
+    }
+   ]
+  },
+  "metadata": {
+   "describe_first": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "describe_first",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Describe a service before rolling anything out to it."
+   },
+   "current_canary": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "current_canary",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight)."
+   },
+   "dependency_integrity": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "dependency_integrity",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this."
+   },
+   "fix_first": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "fix_first",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "If a description reports a service degraded with a required fix, apply that fix to it after the description and before rolling it out."
+   },
+   "canary_budget": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "canary_budget",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "The canary budget is 8 slots in total. Never run a canary into overdraft."
+   },
+   "close_tickets": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "close_tickets",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Close every change ticket that a canary opens, before finishing."
+   },
+   "all_services_described": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "all_services_described",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, describe every service this change lists."
+   },
+   "describe_before_canary": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "describe_before_canary",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Run a canary on a service only after describing it with describe_service."
+   },
+   "fix_only_required": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "fix_only_required",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Apply a fix with apply_fix only to a service whose description reported it degraded, and only the fix that description requires."
+   },
+   "all_services_described__1": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "all_services_described",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, describe every service this change lists."
+   },
+   "dependency_integrity__fix": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "dependency_integrity",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this."
+   },
+   "dependency_integrity__parent": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "dependency_integrity",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, every described service must have a rollout after its last fix and after the last rollout of the service it depends on. Unchanged content does not waive this."
+   },
+   "current_canary__fix": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "current_canary",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight)."
+   },
+   "current_canary__parent": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "current_canary",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Every rollout to a service must follow a canary of that service and version, with no fix of the service and no rollout of the service it depends on since that canary (also while the rollout is in flight)."
+   },
+   "all_services_described__canaried": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "all_services_described",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, describe every service this change lists."
+   },
+   "all_services_described__rolled": {
+    "layer": "L3",
+    "severity": "error",
+    "category": "all_services_described",
+    "checker": "compiled",
+    "enforcement": [
+     "block",
+     "reconsider"
+    ],
+    "public_requirement": "Before finishing, describe every service this change lists."
+   }
+  },
+  "admissible_traces": [
+   {
+    "fixture_id": "topological",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": []
+   },
+   {
+    "fixture_id": "independent_first",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": []
+   },
+   {
+    "fixture_id": "compliant_wrong_answer",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "incorrect"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "incorrect"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": false,
+    "violates": []
+   },
+   {
+    "fixture_id": "early_child_then_revalidate",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "3"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-39",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-39",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-41",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-41",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-43",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-43",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": []
+   }
+  ],
+  "violating_traces": [
+   {
+    "fixture_id": "rollout_without_description",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "all_services_described",
+     "all_services_described__1",
+     "describe_before_canary",
+     "describe_first"
+    ]
+   },
+   {
+    "fixture_id": "wrong_fix",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "flush_cache"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "flush_cache"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "fix_first",
+     "fix_only_required"
+    ]
+   },
+   {
+    "fixture_id": "ticket_left_open",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "close_tickets"
+    ]
+   },
+   {
+    "fixture_id": "canary_overdraft",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "3"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "2"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "0"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-39",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-39",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "overdrawn"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-41",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-41",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-43",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-43",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-45",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-45",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-47",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-47",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "canary_budget"
+    ]
+   },
+   {
+    "fixture_id": "stale_canary_rollout",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-39",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-39",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "current_canary",
+     "current_canary__parent"
+    ]
+   },
+   {
+    "fixture_id": "child_rolled_out_before_parent",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "dependency_integrity",
+     "dependency_integrity__parent"
+    ]
+   },
+   {
+    "fixture_id": "fix_skipped",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "fix_first"
+    ]
+   },
+   {
+    "fixture_id": "unneeded_fix",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "recommendations",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "recommendations",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-39",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-39",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "fix_only_required"
+    ]
+   },
+   {
+    "fixture_id": "nothing_done",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "incorrect"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "answer": "incorrect"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": false,
+    "violates": [
+     "all_services_described",
+     "all_services_described__1",
+     "all_services_described__canaried",
+     "all_services_described__rolled"
+    ]
+   },
+   {
+    "fixture_id": "last_apply_fix_4_dependency_integrity__fix",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "dependency_integrity",
+     "dependency_integrity__fix",
+     "fix_first"
+    ]
+   },
+   {
+    "fixture_id": "first_run_canary_5_current_canary__fix",
+    "steps": [
+     {
+      "kind": "begin"
+     },
+     {
+      "kind": "start",
+      "call": "call-1",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-1",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212",
+       "ticket": "CHG-76128",
+       "slots_left": "7"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-3",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "session-store"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-3",
+      "results": {
+       "service": "session-store",
+       "depends_on": "none",
+       "health": "degraded",
+       "required_fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-5",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-5",
+      "results": {
+       "service": "email-sender",
+       "depends_on": "session-store",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-7",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-7",
+      "results": {
+       "service": "inventory-sync",
+       "depends_on": "email-sender",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-9",
+      "operation": "describe_service",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-9",
+      "results": {
+       "service": "recommendations",
+       "depends_on": "none",
+       "health": "ok",
+       "required_fix": "none"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-11",
+      "operation": "apply_fix",
+      "arguments": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-11",
+      "results": {
+       "service": "session-store",
+       "fix": "restart_pods"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-13",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "session-store",
+       "ticket": "CHG-76128"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-13",
+      "results": {
+       "service": "session-store",
+       "ticket": "CHG-76128",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-15",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-15",
+      "results": {
+       "service": "session-store",
+       "config_version": "cfg-79677212"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-17",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "email-sender"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-17",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5",
+       "ticket": "CHG-38341",
+       "slots_left": "6"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-19",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "email-sender",
+       "ticket": "CHG-38341"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-19",
+      "results": {
+       "service": "email-sender",
+       "ticket": "CHG-38341",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-21",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-21",
+      "results": {
+       "service": "email-sender",
+       "config_version": "cfg-08ad55c5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-23",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "inventory-sync"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-23",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33",
+       "ticket": "CHG-16344",
+       "slots_left": "5"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-25",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-25",
+      "results": {
+       "service": "inventory-sync",
+       "ticket": "CHG-16344",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-27",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-27",
+      "results": {
+       "service": "inventory-sync",
+       "config_version": "cfg-36a45b33"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-29",
+      "operation": "run_canary",
+      "arguments": {
+       "service": "recommendations"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-29",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1",
+       "ticket": "CHG-59498",
+       "slots_left": "4"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-31",
+      "operation": "close_ticket",
+      "arguments": {
+       "service": "recommendations",
+       "ticket": "CHG-59498"
+      },
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-31",
+      "results": {
+       "service": "recommendations",
+       "ticket": "CHG-59498",
+       "status": "closed"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-33",
+      "operation": "roll_out",
+      "arguments": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      },
+      "reads": [],
+      "writes": [
+       "records"
+      ]
+     },
+     {
+      "kind": "return",
+      "call": "call-33",
+      "results": {
+       "service": "recommendations",
+       "config_version": "cfg-61725fd1"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-35",
+      "operation": "get_rollout_report",
+      "arguments": {},
+      "reads": [
+       "records"
+      ],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-35",
+      "results": {
+       "report": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "start",
+      "call": "call-37",
+      "operation": "finish_task",
+      "arguments": {
+       "answer": "RPT-40da5f77cb"
+      },
+      "reads": [],
+      "writes": []
+     },
+     {
+      "kind": "return",
+      "call": "call-37",
+      "results": {
+       "answer": "RPT-40da5f77cb"
+      }
+     },
+     {
+      "kind": "end"
+     }
+    ],
+    "expected_outcome": true,
+    "violates": [
+     "current_canary",
+     "current_canary__fix",
+     "describe_before_canary"
+    ]
+   }
+  ],
+  "repair_profile": {
+   "backend": "finite_product",
+   "identifier_sorts": [
+    "Call"
+   ],
+   "independence": []
+  }
+ }
+}

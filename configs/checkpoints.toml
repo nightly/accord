@@ -1,0 +1,10 @@
+# Evaluated GRPO steps for learner seeds 601, 602 and 603. All other runs use 480.
+[qwen]
+accord_inform = [360,330,300]
+accord_repair = [450,330,360]
+no_penalty = [450,420,480]
+gold_inform = [480,480,450]
+gold_repair = [480,360,480]
+
+[gemma]
+accord_inform = [360,480,390]
